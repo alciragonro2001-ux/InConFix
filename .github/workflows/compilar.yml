@@ -1,0 +1,31 @@
+name: Compilar InConFix
+on:
+  push:
+    paths: ["InConFix.zip"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q InConFix.zip -d codigo
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Crear el APK
+        working-directory: codigo/InConFix
+        env:
+          NUMERO: ${{ github.run_number }}
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp codigo/InConFix/app/build/outputs/apk/release/app-release.apk InConFix.apk
+          gh release create "v${{ github.run_number }}" InConFix.apk --target "$GITHUB_SHA" --title "InConFix ${{ github.run_number }}" --notes "Descarga InConFix.apk"
